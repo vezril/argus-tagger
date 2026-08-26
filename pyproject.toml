@@ -93,7 +93,10 @@ packages = ["argus"]
 # Optional inference deps (installed only via the `ml`/`grpc` extras on the target
 # node) ship no stubs — don't fail the typecheck on the light dev install.
 [[tool.mypy.overrides]]
-module = ["onnxruntime", "torch", "torch.*", "ram.*", "grpc", "google.*"]
+module = [
+    "onnxruntime", "torch", "torch.*", "ram.*", "grpc", "google.*",
+    "huggingface_hub", "transformers",
+]
 ignore_missing_imports = true
 
 # Vendored generated code (Lexicon gRPC stubs) — not held to strict typing.

@@ -35,7 +35,7 @@ Buildout for the Python auto-tagging service.
 ## 1. Models
 
 - [ ] 1.1 Pull wd-tagger v3 (base, ONNX) + RAM++ (swin_large, Apache-2.0) weights from HuggingFace; bake or mount from NAS
-      — **blocked**: weight download + NAS mount (target node). RAM++ weights = `ram_plus_swin_large_14m.pth` (~1.5 GB) from `xinyu1205/recognize-anything-plus-model`. ml deps now pinned in `pyproject.toml` (transformers==4.25.1, scipy, fairscale) per the §0.a spike.
+      — **steps READY, trigger = new node joins** (Calvin's memory ruling: no RAM upgrade, multi-node build-out instead). `python -m argus.fetch_weights /models` in-image populates the PVC idempotently (wd-vit-tagger-v3 repo/filenames verified live; tokenizer cache pre-warmed); runbook: `docs/populate-weights.md`. Codex lands the first real deploy on a fresh node (local-path PVC binds where the pod first schedules).
 - [ ] 1.2 Load both **warm** (loaded once): wd-tagger as an **ONNX Runtime CPU** session; RAM++ as a **torch CPU** model (`set_num_threads`); load `selected_tags` (wd) + the frozen `ram_plus_tag_embedding_class_4585_des_51` head (RAM++)
       — *loaders wired* (`wd_tagger.py`, `ram_plus.py`). RAM++ per-tag logit path now **wired + validated** in the §0.a spike (`ram_plus.py:_tag_scores`, per-class thresholds). **Blocked** only on real weights for an on-node integration test.
 - [x] 1.3 Preprocess per model (wd ~448 / RAM++ 384: resize/pad/normalize) + postprocess (threshold) — `preprocess.py`
