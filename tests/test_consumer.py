@@ -80,7 +80,7 @@ def _consumer(hermes: FakeHermes, reader: StubSampleReader) -> Consumer:
         pipeline=_pipeline(),
         subscription_id="argus.media.tag",
         source_topic="media.tag",
-        results_topic="media.suggestions",
+        results_topic="media.tags.suggested",
     )
 
 
@@ -93,7 +93,7 @@ def test_happy_path_publishes_then_acks() -> None:
     assert handled == 1
     assert len(hermes.published) == 1
     topic, payload, attrs = hermes.published[0]
-    assert topic == "media.suggestions"
+    assert topic == "media.tags.suggested"
     body = json.loads(payload)
     assert body["postId"] == "p1"
     assert {s["tag"] for s in body["suggestions"]} == {"1girl", "beach"}

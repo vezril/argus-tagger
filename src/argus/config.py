@@ -48,7 +48,7 @@ class Config:
             hermes_base_url=get("HERMES_BASE_URL", "http://hermesmq:8080"),
             subscription_id=get("SUBSCRIPTION_ID", "argus.media.tag"),
             source_topic=get("SOURCE_TOPIC", "media.tag"),
-            results_topic=get("RESULTS_TOPIC", "media.suggestions"),
+            results_topic=get("RESULTS_TOPIC", "media.tags.suggested"),
             pull_max=_int(get("PULL_MAX", "2"), "PULL_MAX"),
             ack_deadline_seconds=_int(get("ACK_DEADLINE_SECONDS", "60"), "ACK_DEADLINE_SECONDS"),
             apollo_endpoint=get("APOLLO_ENDPOINT", "apollo:9090"),

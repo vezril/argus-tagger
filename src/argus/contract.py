@@ -3,7 +3,7 @@
 Implements the ``suggestion-contract`` spec. Two messages:
 
 * ``TagJob``          — consumed from ``media.tag``      (Artemis → Argus)
-* ``TagSuggestions``  — published to ``media.suggestions`` (Argus → Artemis)
+* ``TagSuggestions``  — published to ``media.tags.suggested`` (Argus → Artemis)
 
 **Envelope encoding (verified against Hermes ``PubSubRoutes``).** Hermes treats a
 message body as an opaque UTF-8 ``payload`` string plus a ``Map<string,string>``

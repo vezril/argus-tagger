@@ -16,7 +16,8 @@ The all-seeing tagger. Captured in explore mode; no implementation.
                     Artemis: alias-resolve → dedup(max conf) → store as canonical
                              suggestions · flag post "needs-review"
                                         │
-   Muses Review queue → accept/tweak → applied as tags → reviewed
+   artemis-ui /review queue → accept/tweak → applied as tags → reviewed
+   (2026-08-25: Muses dropped constellation-wide; review lives in artemis-ui)
 ```
 
 Argus is the one **non-JVM** service — isolated on purpose. It speaks two protocols to the
@@ -99,7 +100,7 @@ REST API** — and inference is *slow* (seconds/image), which makes lease handli
    TagJob            (Artemis → media.tag → Argus)
      postId · sample { bucket, object }  (the Apollo sample ref) · mediaType
 
-   TagSuggestions    (Argus → media.suggestions → Artemis)
+   TagSuggestions    (Argus → media.tags.suggested → Artemis)
      postId · suggestions [{ tag, category?, confidence, source: wd|ram }] · rating?
      status: ok | failed
 ```

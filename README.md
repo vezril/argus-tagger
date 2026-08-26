@@ -10,15 +10,16 @@
 **The all-seeing tagger.** Argus is the auto-tagging service of the Codex media
 constellation — and its one **non-JVM** member. It watches uploaded media and
 **suggests** tags, turning tagging from "type from scratch" into "review a
-pre-filled set." Suggestions are never auto-applied; a human reviews them in Muses.
+pre-filled set." Suggestions are never auto-applied; a human reviews them in
+artemis-ui's `/review` queue.
 
 ```
   Artemis ──TagJob──▶ HermesMQ (media.tag) ──▶ Argus ──▶ read sample (Apollo)
                                                   │        wd-tagger v3 + RAM++
                                                   │        threshold · normalize · merge
                                                   ▼
-  Artemis ◀──TagSuggestions── HermesMQ (media.suggestions) ◀──┘
-     alias-resolve · dedup(max) · flag needs-review ──▶ Muses review queue
+  Artemis ◀──TagSuggestions── HermesMQ (media.tags.suggested) ◀──┘
+     alias-resolve · dedup(max) · flag needs-review ──▶ artemis-ui /review
 ```
 
 ## Why Python
@@ -66,7 +67,7 @@ uv sync --extra ml --extra grpc
 ## Configuration
 
 All via env (prefix `ARGUS_`): `HERMES_BASE_URL`, `SUBSCRIPTION_ID`, `SOURCE_TOPIC`
-(`media.tag`), `RESULTS_TOPIC` (`media.suggestions`), `APOLLO_ENDPOINT`, `PULL_MAX`,
+(`media.tag`), `RESULTS_TOPIC` (`media.tags.suggested`), `APOLLO_ENDPOINT`, `PULL_MAX`,
 `ACK_DEADLINE_SECONDS`, `WD_MODEL_PATH`, `WD_TAGS_PATH`, `RAM_MODEL_PATH`,
 `GENERAL_THRESHOLD`, `CHARACTER_THRESHOLD`, `RAM_THRESHOLD`, `NUM_THREADS`,
 `HEALTH_PORT`, `STUB_MODELS`.
