@@ -24,7 +24,7 @@ from leaking into the core services.
 | Trigger | **Artemis publishes** a `tag-job` to HermesMQ (Artemis owns tags; Hephaestus stays tag-agnostic) |
 | Input | Argus **consumes from Hermes** and **reads the sample derivative from Apollo** (~448px is plenty) |
 | Output | **Raw suggestions** (both vocabularies, with confidence + source model) → Artemis alias-merges them |
-| Policy | **Suggestions-only** — never auto-applied; a human reviews in Muses |
+| Policy | **Suggestions-only** — never auto-applied; a human reviews in artemis-ui's `/review` queue (Muses dropped 2026-08-25) |
 
 ## What Changes
 

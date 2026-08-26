@@ -54,10 +54,10 @@ def test_pull_parses_messages() -> None:
 
 def test_publish_returns_message_id() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
-        assert request.url.path == "/v1/topics/media.suggestions/messages"
+        assert request.url.path == "/v1/topics/media.tags.suggested/messages"
         return httpx.Response(202, json={"messageId": "m-7"})
 
-    assert _client(handler).publish("media.suggestions", "{}", {"postId": "p1"}) == "m-7"
+    assert _client(handler).publish("media.tags.suggested", "{}", {"postId": "p1"}) == "m-7"
 
 
 def test_ack_and_modify_skip_empty_ids() -> None:
