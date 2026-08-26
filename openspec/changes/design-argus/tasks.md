@@ -63,7 +63,7 @@ Buildout for the Python auto-tagging service.
 ## 5. Publish + integrate
 
 - [x] 5.1 Publish `TagSuggestions` to the results topic — `hermes.publish` + `consumer._handle`
-- [x] 5.2 End-to-end (mock Artemis): consume TagJob → tag sample → publish suggestions — `test_consumer.py` (FakeHermes + stubs) + stub smoke
-- [ ] 5.3 Deploy via Codex: pin to a CPU-headroom node; mount model weights; one replica. Ensure Hermes has a dead-letter topic set (`HERMESMQ_DEAD_LETTER_TOPIC`, e.g. `media.tag.dlq`) or poison jobs are silently dropped
-      — **blocked**: Codex GitOps deploy (infra)
+- [x] 5.2 End-to-end (mock Artemis): consume TagJob → tag sample → publish suggestions — `test_consumer.py` (FakeHermes + stubs) + stub smoke. **2026-08-25: proven on the LIVE constellation** — stub-mode deploy consumed a real upload's TagJob, published to `media.tags.suggested`, Artemis ingested, post landed in artemis-ui `/review` with suggestions attached (suggestions-only contract held).
+- [ ] 5.3 Deploy via Codex: mount model weights; one replica. Ensure Hermes has a dead-letter topic set (`HERMESMQ_DEAD_LETTER_TOPIC`, e.g. `media.tag.dlq`) or poison jobs are silently dropped
+      — **stub phase DONE** (chart `codex/charts/argus` merged; v0.1.0 deployed with `stubModels: true` at 256Mi/512Mi; single-node so no pinning). **Real-weights phase blocked on node memory**: even a 2.5Gi request FailedScheduling'd (allocatable ~7.4Gi, ~5.2Gi requested) — needs Calvin's call: QNAP RAM 8→16 GB, or fleet-wide request trim. Then: populate the PVC (task 1.1) + DLQ check.
 - [x] 5.4 README + license (match sibling repos) — `README.md`, `LICENSE` (MIT)
