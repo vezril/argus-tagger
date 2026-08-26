@@ -49,8 +49,12 @@ Buildout for the Python auto-tagging service.
 
 ## 3. Apollo reader
 
-- [ ] 3.1 Fetch the sample derivative by ref (gRPC client) for a `TagJob`
-      — *port + streaming stub done* (`apollo.py`); **blocked**: generate Python stubs from the external Lexicon proto (`io.codex:lexicon-grpc`)
+- [x] 3.1 Fetch the sample derivative by ref (gRPC client) for a `TagJob` — **DONE.** The Lexicon
+      ships generated Python stubs (Argus is its intended Python client); vendored at
+      `src/apollostorage/` (provenance README inside). `GrpcSampleReader` streams `GetObject`
+      (header + chunks), maps NOT_FOUND/INVALID_ARGUMENT/FAILED_PRECONDITION → permanent and the
+      rest → transient. Framing logic is grpc-free-testable; grpc-dependent tests skip in core-only
+      CI. Remaining: an against-live-Apollo check rides along with the real-weights deploy.
 - [x] 3.2 Handle unreadable/undecodable samples → `failed` result (no wedge) — `decode_image` → `PermanentFailure` → consumer publishes `failed` + ack
 
 ## 4. HermesMQ consumer (the client)

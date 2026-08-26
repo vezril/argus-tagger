@@ -38,11 +38,11 @@ ml = [
     # `recognize-anything` — a named requirement must match it or uv rejects it.
     "ram @ git+https://github.com/xinyu1205/recognize-anything.git",
 ]
-# Apollo sample reads over gRPC. NOTE: the .proto (the "Lexicon",
-# io.codex:lexicon-grpc) is external — generate stubs from it before this works.
+# Apollo sample reads over gRPC. Generated stubs from the Lexicon proto are
+# vendored at src/apollostorage/ (see its README); these are their runtime deps.
 grpc = [
     "grpcio>=1.60",
-    "grpcio-tools>=1.60",
+    "protobuf>=4.25",
 ]
 
 [project.scripts]
@@ -53,7 +53,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/argus"]
+packages = ["src/argus", "src/apollostorage"]
 
 # The `ml` extra pins RAM++ by a direct git reference; hatchling requires this
 # opt-in to allow direct references in metadata.
@@ -70,6 +70,8 @@ dev = [
 [tool.ruff]
 line-length = 100
 src = ["src", "tests"]
+# Vendored generated code (Lexicon gRPC stubs) is not ours to lint.
+exclude = ["src/apollostorage"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
@@ -91,7 +93,13 @@ packages = ["argus"]
 # Optional inference deps (installed only via the `ml`/`grpc` extras on the target
 # node) ship no stubs — don't fail the typecheck on the light dev install.
 [[tool.mypy.overrides]]
-module = ["onnxruntime", "torch", "torch.*", "ram.*", "grpc"]
+module = ["onnxruntime", "torch", "torch.*", "ram.*", "grpc", "google.*"]
+ignore_missing_imports = true
+
+# Vendored generated code (Lexicon gRPC stubs) — not held to strict typing.
+[[tool.mypy.overrides]]
+module = ["apollostorage.*"]
+ignore_errors = true
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

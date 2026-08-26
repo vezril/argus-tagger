@@ -47,7 +47,11 @@ def build_pipeline(config: Config) -> TaggingPipeline:
 
 
 def build_reader(config: Config) -> SampleReader:
-    return StubSampleReader() if config.stub_models else GrpcSampleReader(config.apollo_endpoint)
+    if config.stub_models:
+        return StubSampleReader()
+    return GrpcSampleReader(
+        config.apollo_endpoint, deadline_seconds=config.apollo_deadline_seconds
+    )
 
 
 def main() -> None:  # pragma: no cover - process wiring
