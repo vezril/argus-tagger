@@ -45,6 +45,13 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      # Image tags are the BARE semver (fleet convention — the sbt-dynver siblings
+      # strip the v; the git tag / GitHub Release keeps it). v0.1.0 predates this
+      # and is tagged v0.1.0 on the Hub; chart pins re-align at the next release.
+      - name: Compute image version (strip the v)
+        id: ver
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
       # Build and push docker.io/calvinference/argus-tagger:<version> and :latest.
       - name: Build & push image (:version and :latest)
         uses: docker/build-push-action@v6
@@ -52,7 +59,7 @@ jobs:
           context: .
           push: true
           tags: |
-            calvinference/argus-tagger:${{ github.ref_name }}
+            calvinference/argus-tagger:${{ steps.ver.outputs.version }}
             calvinference/argus-tagger:latest
 
       # Last step, so a GitHub Release is never created without the image having
