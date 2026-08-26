@@ -25,6 +25,7 @@ class Config:
     ack_deadline_seconds: int
     # Apollo
     apollo_endpoint: str
+    apollo_deadline_seconds: float
     # Models
     wd_model_path: Path
     wd_tags_path: Path
@@ -52,6 +53,9 @@ class Config:
             pull_max=_int(get("PULL_MAX", "2"), "PULL_MAX"),
             ack_deadline_seconds=_int(get("ACK_DEADLINE_SECONDS", "60"), "ACK_DEADLINE_SECONDS"),
             apollo_endpoint=get("APOLLO_ENDPOINT", "apollo:9090"),
+            apollo_deadline_seconds=_float(
+                get("APOLLO_DEADLINE_SECONDS", "30"), "APOLLO_DEADLINE_SECONDS"
+            ),
             wd_model_path=Path(get("WD_MODEL_PATH", "/models/wd-v3/model.onnx")),
             wd_tags_path=Path(get("WD_TAGS_PATH", "/models/wd-v3/selected_tags.csv")),
             ram_model_path=Path(get("RAM_MODEL_PATH", "/models/ram_plus_swin_large_14m.pth")),

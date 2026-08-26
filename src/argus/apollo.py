@@ -1,15 +1,12 @@
 """Apollo sample reader (tasks 3.1–3.2).
 
 Argus reads the **sample derivative** (~448px) for a post from Apollo. Apollo
-exposes ``GetObject`` as a **server-streaming gRPC** call (header then chunks) on
-its ``GRPC_PORT``.
-
-Dependency note: Apollo's gRPC contract is **not** vendored in that repo — it
-lives in the external "Lexicon" artifact (``io.codex:lexicon-grpc``, GitHub
-Packages, needs a ``read:packages`` token). So :class:`GrpcSampleReader` is a
-seam: generate the Python stubs from the Lexicon ``.proto`` and wire them in.
-Until then, :class:`StubSampleReader` serves the pipeline/consumer tests and the
-``ARGUS_STUB_MODELS`` local path.
+exposes ``GetObject`` as a **server-streaming gRPC** call — one ``header``
+message (:class:`ObjectMetadata`) followed by ``chunk`` messages — defined by
+the constellation's shared Lexicon IDL. The generated Python stubs are vendored
+at ``apollostorage.grpc`` (see ``src/apollostorage/README.md``); ``grpcio`` +
+``protobuf`` come from the ``grpc`` extra, imported lazily so the core install
+stays light.
 """
 
 from __future__ import annotations
@@ -46,21 +43,73 @@ def decode_image(data: bytes) -> Image.Image:
         raise PermanentFailure(f"undecodable sample: {exc}") from exc
 
 
-class GrpcSampleReader:
-    """Apollo ``GetObject`` client. STUB — awaits the Lexicon gRPC stubs.
+# gRPC status codes that mean "this ref can never be fetched" — retrying can't
+# help, so the consumer publishes `failed` + acks. Everything else is transient
+# (Apollo down/overloaded, deadline, transport) → nack for redelivery.
+_PERMANENT_STATUS = frozenset({"NOT_FOUND", "INVALID_ARGUMENT", "FAILED_PRECONDITION"})
 
-    Server-streaming: read the header frame then concatenate payload chunks.
+
+def collect_payload(responses: object) -> bytes:
+    """Assemble a ``GetObject`` response stream (header, then chunks) into bytes.
+
+    Duck-typed over the generated ``GetObjectResponse`` oneof (``WhichOneof`` +
+    ``chunk``) so it is unit-testable without grpc/protobuf installed. A stream
+    that never produces a header is malformed → :class:`PermanentFailure`.
+    """
+    saw_header = False
+    chunks: list[bytes] = []
+    for message in responses:  # type: ignore[attr-defined]
+        kind = message.WhichOneof("payload")
+        if kind == "header":
+            saw_header = True
+        elif kind == "chunk":
+            chunks.append(message.chunk)
+    if not saw_header:
+        raise PermanentFailure("malformed GetObject stream: no header frame")
+    return b"".join(chunks)
+
+
+class GrpcSampleReader:
+    """Apollo ``GetObject`` client over the vendored Lexicon stubs.
+
+    The channel is created lazily on first read and reused (h2c plaintext, like
+    the rest of the fleet's LAN v1). gRPC failures map onto Argus's failure
+    taxonomy by status code.
     """
 
-    def __init__(self, endpoint: str) -> None:
+    def __init__(self, endpoint: str, *, deadline_seconds: float = 30.0) -> None:
         self._endpoint = endpoint
+        self._deadline = deadline_seconds
+        self._stub: object | None = None
+
+    def _object_api(self) -> object:
+        if self._stub is None:
+            import grpc
+
+            from apollostorage.grpc import object_api_pb2_grpc
+
+            channel = grpc.insecure_channel(self._endpoint)
+            # Generated, untyped surface — silenced per-call, not module-wide.
+            self._stub = object_api_pb2_grpc.ObjectApiStub(channel)  # type: ignore[no-untyped-call]
+        return self._stub
 
     def read(self, ref: SampleRef) -> bytes:
-        raise NotImplementedError(
-            "Apollo GetObject client not wired — generate Python stubs from the Lexicon "
-            "proto (io.codex:lexicon-grpc) and stream header+chunks here (tasks 3.1). "
-            f"endpoint={self._endpoint!r}, ref={ref!r}"
+        import grpc
+
+        from apollostorage.grpc import object_api_pb2
+
+        stub = self._object_api()
+        request = object_api_pb2.GetObjectRequest(  # type: ignore[attr-defined]
+            bucket=ref.bucket, object=ref.object
         )
+        try:
+            return collect_payload(stub.GetObject(request, timeout=self._deadline))  # type: ignore[attr-defined]
+        except grpc.RpcError as exc:
+            code = exc.code().name if exc.code() is not None else "UNKNOWN"
+            detail = f"Apollo GetObject {ref.bucket}/{ref.object} → {code}: {exc.details()}"
+            if code in _PERMANENT_STATUS:
+                raise PermanentFailure(detail) from exc
+            raise TransientFailure(detail) from exc
 
 
 class StubSampleReader:
